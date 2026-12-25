@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Gravity AR - Dummy Prototype</title>
+
+  <!-- A-Frame draws the 3D objects -->
+  <script src="https://aframe.io/releases/1.5.0/aframe.min.js"></script>
+  <!-- MindAR recognises the marker image through the camera -->
+  <script src="https://cdn.jsdelivr.net/gh/hiukim/mind-ar-js@1.2.5/dist/mindar-image-aframe.prod.js"></script>
+
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <!-- Loading screen, hidden by script.js once the camera and tracker are ready -->
+  <div id="loading">
+    <p>Starting camera...</p>
+    <p class="small">Tap Allow when Safari asks for camera access.</p>
+  </div>
+
+  <!--
+    imageTargetSrc is the compiled marker. For now we use the MindAR sample card.
+    Later, replace it with: ./markers/targets.mind
+  -->
+  <a-scene
+    id="scene"
+    mindar-image="imageTargetSrc: https://cdn.jsdelivr.net/gh/hiukim/mind-ar-js@1.2.5/examples/image-tracking/assets/card-example/card.mind; uiLoading: no; uiScanning: no; uiError: yes;"
+    color-space="sRGB"
+    renderer="colorManagement: true, physicallyCorrectLights"
+    vr-mode-ui="enabled: false"
+    device-orientation-permission-ui="enabled: false">
+
+    <a-camera position="0 0 0" look-controls="enabled: false"></a-camera>
+
+    <!-- Everything inside this entity appears on the marker and follows it -->
+    <a-entity id="target" mindar-image-target="targetIndex: 0">
+
+      <a-light type="ambient" intensity="1.2"></a-light>
+      <a-light type="directional" intensity="1.5" position="0.5 0.5 1"></a-light>
+
+      <!-- Everything sits slightly above the card -->
+      <a-entity position="0 0 0.12">
+
+        <!-- Sun at the centre -->
+        <a-sphere id="sun" radius="0.08" color="#f4a259"
+                  material="emissive: #f4a259; emissiveIntensity: 0.8"
+                  animation="property: rotation; to: 0 360 0; loop: true; dur: 12000; easing: linear">
+        </a-sphere>
+
+        <!-- Orbit ring, lies flat on the card -->
+        <a-ring id="orbit-ring" radius-inner="0.298" radius-outer="0.302"
+                color="#7bdff2" opacity="0.6" material="side: double"></a-ring>
+
+        <!-- Pivot rotates around the Sun (z axis = flat orbit on the card) -->
+        <a-entity id="pivot"
+                  animation="property: rotation; to: 0 0 360; loop: true; dur: 8000; easing: linear">
+
+          <!-- Planet, its x position is changed by the distance slider -->
+          <a-entity id="planet" position="0.3 0 0">
+            <a-sphere id="planet-body" radius="0.04" color="#3a86ff"></a-sphere>
+
+            <!-- Gravitational force arrow, points from the planet towards the Sun (-x) -->
+            <a-entity id="arrow" position="-0.05 0 0">
+              <a-cylinder id="arrow-shaft" radius="0.006" height="0.1" color="#ff4d6d"
+                          rotation="0 0 90" position="-0.05 0 0"></a-cylinder>
+              <a-cone id="arrow-head" radius-bottom="0.016" radius-top="0" height="0.035" color="#ff4d6d"
+                      rotation="0 0 90" position="-0.1175 0 0"></a-cone>
+            </a-entity>
+          </a-entity>
+        </a-entity>
+
+      </a-entity>
+    </a-entity>
+  </a-scene>
+
+  <!-- Hint shown while the marker is not visible -->
+  <div id="hint" class="hidden">Point your camera at the marker image</div>
+
+  <!-- On-screen interface (normal HTML laid over the camera) -->
+  <div id="ui" class="hidden">
+    <div id="panel">
+      <h1>Gravity AR</h1>
+      <p class="formula">F = G &times; m&#8321; &times; m&#8322; / r&sup2;</p>
+
+      <label for="distance">Distance from Sun: <b id="distance-value">1.0 AU</b></label>
+      <input type="range" id="distance" min="0.8" max="3" step="0.1" value="1">
+
+      <label for="mass">Planet mass: <b id="mass-value">1 Earth mass</b></label>
+      <input type="range" id="mass" min="1" max="10" step="1" value="1">
+
+      <p class="result">Force: <b id="force-value">--</b></p>
+      <p class="note" id="note"></p>
+
+      <div class="buttons">
+        <button id="toggle-orbit" type="button">Pause orbit</button>
+        <button id="toggle-arrow" type="button">Hide arrow</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="script.js"></script>
+</body>
+</html>
