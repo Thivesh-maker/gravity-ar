@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Gravity AR - Sun, Earth and Moon</title>
+
+  <script src="https://aframe.io/releases/1.5.0/aframe.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/gh/hiukim/mind-ar-js@1.2.5/dist/mindar-image-aframe.prod.js"></script>
+
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <div id="loading">
+    <p>Starting camera...</p>
+    <p class="small">Tap Allow when the browser asks for camera access.</p>
+  </div>
+
+  <!--
+    Marker: the MindAR sample card for now.
+    Later, replace with: ./markers/targets.mind
+  -->
+  <a-scene
+    id="scene"
+    mindar-image="imageTargetSrc: https://cdn.jsdelivr.net/gh/hiukim/mind-ar-js@1.2.5/examples/image-tracking/assets/card-example/card.mind; uiLoading: no; uiScanning: no; uiError: yes;"
+    color-space="sRGB"
+    renderer="colorManagement: true, physicallyCorrectLights"
+    vr-mode-ui="enabled: false"
+    device-orientation-permission-ui="enabled: false">
+    <!-- Your models go in the models folder: sun.glb, earth.glb, moon.glb (lowercase names) -->
+
+    <a-camera position="0 0 0" look-controls="enabled: false"></a-camera>
+
+    <a-entity id="target" mindar-image-target="targetIndex: 0">
+
+      <a-light type="ambient" intensity="1.4"></a-light>
+      <a-light type="directional" intensity="1.6" position="0.5 0.5 1"></a-light>
+
+      <!-- Lift everything slightly above the card -->
+      <a-entity position="0 0 0.12">
+
+        <!--
+          Rotate the group 90 degrees so models stand upright on the card
+          and the orbits lie flat on it. Inside this group, "up" is the y axis.
+        -->
+        <a-entity id="system" rotation="90 0 0">
+
+          <!-- SUN: size is the model's widest dimension in scene units (marker = 1 unit wide) -->
+          <a-entity id="sun" gltf-model="url(./models/sun.glb)" fit-size="size: 0.16"
+                    animation="property: rotation; to: 0 360 0; loop: true; dur: 20000; easing: linear"></a-entity>
+
+          <!-- Sun-Earth orbit ring (flat). Its size is set by script.js -->
+          <a-ring id="orbit-ring" rotation="-90 0 0" radius-inner="0.298" radius-outer="0.302"
+                  color="#7bdff2" opacity="0.6" material="side: double"></a-ring>
+
+          <!-- EARTH ORBIT: this pivot turns around the Sun -->
+          <a-entity id="earth-pivot"
+                    animation="property: rotation; to: 0 360 0; loop: true; dur: 16000; easing: linear">
+
+            <!-- Earth sits at the orbit distance; x position is set by script.js -->
+            <a-entity id="earth-holder" position="0.3 0 0">
+
+              <!-- The wrapper is scaled by the mass slider -->
+              <a-entity id="earth-wrap">
+                <a-entity id="earth" gltf-model="url(./models/earth.glb)" fit-size="size: 0.07"
+                          animation="property: rotation; to: 0 360 0; loop: true; dur: 4000; easing: linear"></a-entity>
+              </a-entity>
+
+              <!-- Force arrow: Earth towards the Sun (-x direction) -->
+              <a-entity id="earth-arrow" position="-0.05 0 0">
+                <a-cylinder id="earth-arrow-shaft" radius="0.005" height="0.1" color="#ff4d6d"
+                            rotation="0 0 90" position="-0.05 0 0"></a-cylinder>
+                <a-cone id="earth-arrow-head" radius-bottom="0.014" radius-top="0" height="0.035" color="#ff4d6d"
+                        rotation="0 0 90" position="-0.1175 0 0"></a-cone>
+              </a-entity>
+
+              <!-- MOON ORBIT: this pivot turns around the Earth -->
+              <a-entity id="moon-pivot"
+                        animation="property: rotation; to: 0 360 0; loop: true; dur: 4000; easing: linear">
+
+                <a-entity id="moon-holder" position="0.11 0 0">
+                  <a-entity id="moon" gltf-model="url(./models/moon.glb)" fit-size="size: 0.03"></a-entity>
+
+                  <!-- Force arrow: Moon towards the Earth (-x direction) -->
+                  <a-entity id="moon-arrow" position="-0.02 0 0">
+                    <a-cylinder id="moon-arrow-shaft" radius="0.003" height="0.03" color="#ffd166"
+                                rotation="0 0 90" position="-0.015 0 0"></a-cylinder>
+                    <a-cone id="moon-arrow-head" radius-bottom="0.009" radius-top="0" height="0.02" color="#ffd166"
+                            rotation="0 0 90" position="-0.04 0 0"></a-cone>
+                  </a-entity>
+                </a-entity>
+              </a-entity>
+
+            </a-entity>
+          </a-entity>
+
+        </a-entity>
+      </a-entity>
+    </a-entity>
+  </a-scene>
+
+  <div id="hint" class="hidden">Point your camera at the marker image</div>
+
+  <div id="ui" class="hidden">
+    <div id="panel">
+      <h1>Gravity AR: Sun, Earth and Moon</h1>
+      <p class="formula">F = G &times; m&#8321; &times; m&#8322; / r&sup2;</p>
+
+      <label for="distance">Earth&ndash;Sun distance: <b id="distance-value">1.0 AU</b></label>
+      <input type="range" id="distance" min="0.8" max="3" step="0.1" value="1">
+
+      <label for="mass">Earth mass: <b id="mass-value">1 Earth mass</b></label>
+      <input type="range" id="mass" min="1" max="10" step="1" value="1">
+
+      <p class="result small-result">Sun &rarr; Earth: <b id="force-sun-earth" style="color:#ff4d6d">--</b></p>
+      <p class="result small-result">Earth &rarr; Moon: <b id="force-earth-moon" style="color:#ffd166">--</b></p>
+      <p class="note" id="note"></p>
+
+      <div class="buttons">
+        <button id="toggle-orbit" type="button">Pause orbit</button>
+        <button id="toggle-arrow" type="button">Hide arrows</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="script.js"></script>
+</body>
+</html>
